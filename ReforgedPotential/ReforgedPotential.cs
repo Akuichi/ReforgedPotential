@@ -466,7 +466,6 @@ namespace ReforgedPotential
             EnableDebugLogging = Config.BindConfig("Logging", "Enable Debug Logging", false,
                 "Show debug logging", false);
             UpgradeHelper.LoadChanceConfiguration(CustomChanceConfiguration.Value);
-            Config.Save();
         }
         #endregion
 
