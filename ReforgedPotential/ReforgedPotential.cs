@@ -17,7 +17,9 @@ using System.Reflection;
 using UnityEngine;
 using static AudioMan;
 using static ClutterSystem;
+using static InventoryGui;
 using static ItemDrop;
+using static ItemDrop.ItemData;
 using static Version;
 using Logger = Jotunn.Logger;
 
@@ -853,6 +855,57 @@ namespace ReforgedPotential
             }
             static Dictionary<string, string> originalRequirements = new Dictionary<string, string>();
             static int currentEquivalentTier;
+
+            [HarmonyPostfix]
+            [HarmonyPatch(nameof(InventoryGui.UpdateRecipe))]
+            static void UpdateRecipePostfix(InventoryGui __instance, Player player)
+            {
+                if (__instance == null || player == null)
+                {
+                    return;
+                }
+
+                CraftingStation currentCraftingStation = player.GetCurrentCraftingStation();
+                bool isUpgraderStation = currentCraftingStation != null && currentCraftingStation.m_upgrader;
+                if (!isUpgraderStation)
+                {
+                    return;
+                }
+
+                if (__instance.m_selectedRecipe.Recipe == null ||  __instance.m_recipeDecription == null || __instance.m_selectedRecipe.ItemData == null)
+                {
+                    return;
+                }
+                int originalQuality = __instance.m_selectedRecipe.ItemData.m_quality;
+                var upgradeChance = UpgradeChance.Value * 100;
+                var breakChance = BreakChance.Value * 100;
+
+                if (UseCustomChances.Value)
+                {
+                    upgradeChance = UpgradeHelper.GetUpgradeChance(originalQuality) * 100;
+                    breakChance = UpgradeHelper.GetBreakChance(originalQuality) * 100;
+                }
+                string descriptionText = $"Upgrade Chance: <color=orange>{upgradeChance}%</color>\nBreak Chance: <color=orange>{breakChance}%</color>\n";
+
+                if (ConsumeIdolsOnlyOnFailure.Value)
+                {
+                    descriptionText += "<color=orange>No levels will be lost on failure</color>\n";
+                }
+
+                if (RefundIdolsOnSuccess.Value)
+                {
+                    descriptionText += "<color=orange>Idols will be refunded on success</color>\n";
+                }
+
+                if (RefundIdolsOnBreak.Value)
+                {
+                    descriptionText += $"<color=orange>Idols will be refunded when breaking</color>\n";
+                    descriptionText += $"Idol refund minimum level: <color=orange>{RefundIdolsOnBreakStartingLevel.Value}</color>\n";
+                    descriptionText += $"Idol refund amount: <color=orange>{RefundIdolsPercentageOnBreak.Value * 100}%</color>\n";
+                }
+                __instance.m_recipeDecription.text = $"{descriptionText}\n" + __instance.m_recipeDecription.text;
+            }
+
 
             #region SetRecipe
             [HarmonyPostfix]
